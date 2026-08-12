@@ -2,7 +2,7 @@
 
 # Payment Processing Service: Secure Container Architecture
 
-A microservice for payment processing designed with strict container security requirements in mind (aligning with Security Best Practices and the Principle of Least Privilege). This repository demonstrates a reference approach to writing Dockerfiles and minimizing the container Attack Surface.
+A microservice for payment processing designed with strict container security requirements in mind (aligning with Security Best Practices and the Principle of Least Privilege). This architecture addresses foundational technical requirements of industry standards (e.g., **PCI-DSS Requirement 2.2** - industry configuration standards) at the container level. This repository demonstrates a reference approach to writing Dockerfiles and minimizing the container Attack Surface.
 
 ## Container Architecture
 
