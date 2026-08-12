@@ -2,7 +2,7 @@
 
 # Payment Processing Service: Secure Container Architecture
 
-A microservice for payment processing designed with strict container security requirements in mind (aligning with core PCI-DSS practices). This repository demonstrates a reference approach to writing Dockerfiles and minimizing the container Attack Surface.
+A microservice for payment processing designed with strict container security requirements in mind (aligning with Security Best Practices and the Principle of Least Privilege). This repository demonstrates a reference approach to writing Dockerfiles and minimizing the container Attack Surface.
 
 ## Container Architecture
 
@@ -41,7 +41,7 @@ Regular image scanning is performed using **Trivy**. During the Security Refacto
 When building the image locally in a corporate network with DPI (Deep Packet Inspection) systems intercepting SSL traffic, you may encounter the `UNABLE_TO_VERIFY_LEAF_SIGNATURE` error.
 
 **CI/CD Architectural Solution:**
-In a production pipeline, this is resolved by injecting the corporate Root CA certificate during the build phase. Example code (commented out in `Dockerfile.secure`):
+In a target CI/CD environment, this is resolved by injecting the corporate Root CA certificate during the build phase. Example code (commented out in `Dockerfile.secure`):
 ```dockerfile
 COPY corporate-ca.crt /usr/local/share/ca-certificates/
 RUN update-ca-certificates

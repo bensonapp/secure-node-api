@@ -4,7 +4,7 @@ WORKDIR /usr/src/app
 # Сначала копируем только манифесты зависимостей (оптимизация кэширования слоев)
 COPY package*.json ./
 # Устанавливаем только production зависимости
-# В корпоративном контуре (PCI-DSS) здесь происходит инъекция Root CA:
+# В целевом CI/CD контуре здесь происходит инъекция Root CA:
 # COPY corporate-ca.crt /usr/local/share/ca-certificates/
 # RUN update-ca-certificates
 # Мы используем чистую установку:
