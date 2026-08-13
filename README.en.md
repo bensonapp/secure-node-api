@@ -2,7 +2,7 @@
 
 # Payment Processing Service: Secure Container Architecture
 
-A microservice for payment processing designed with strict container security requirements in mind (aligning with Security Best Practices and the Principle of Least Privilege). This architecture addresses foundational technical requirements of industry standards (e.g., **PCI-DSS Requirement 2.2** - industry configuration standards) at the container level. This repository demonstrates a reference approach to writing Dockerfiles and minimizing the container Attack Surface.
+A payment processing microservice with security-focused containerization. The Dockerfile is written using Security Best Practices and the Principle of Least Privilege (PoLP), and addresses technical requirements of industry standards (e.g., **PCI-DSS Requirement 2.2**). The repository provides an example of minimizing the container Attack Surface.
 
 ## Container Architecture
 
@@ -26,8 +26,8 @@ The project features a hardened `Dockerfile.secure` that resolves key security i
 
 ## Metrics Comparison & Results (Before / After)
 
-### 1. Docker Image Size Optimization
-Migrating to Multi-stage builds and `node:20-alpine` reduced the image size from **1.36 GB** down to **202 MB** (over 6.5x reduction):
+### 1. Docker Image Size Reduction
+Using Multi-stage builds and `node:20-alpine` reduced the image size from **1.36 GB** down to **202 MB**:
 
 ![Image Size Comparison](assets/image-size-comparison.png)
 
@@ -42,7 +42,7 @@ Migrating to Multi-stage builds and `node:20-alpine` reduced the image size from
 * **Hardened (Current state — node:20-alpine, Multi-stage):**
   * Critical OS-level vulnerabilities have been mitigated (`0 Critical CVE`).
   * Trivy report size: `640 KB` (basic scanner metadata).
-  * Radical reduction in image storage costs (AWS ECR / GCP Artifact Registry) and faster deployment times.
+  * Reduced storage footprint in registries (AWS ECR / GCP Artifact Registry).
 
 ![Hardened Image Scan Results](assets/trivy-scan-secure.png)
 
