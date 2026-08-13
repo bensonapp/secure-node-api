@@ -1,65 +1,58 @@
 [English](README.en.md) | [Русский](README.md)
 
-# Payment Processing Service: Secure Container Architecture
+![Test](https://img.shields.io/github/actions/workflow/status/bensonapp/secure-node-api/devsecops.yml?label=tests)
+![SCA](https://img.shields.io/github/actions/workflow/status/bensonapp/secure-node-api/devsecops.yml?label=trivy-scan)
+![Node](https://img.shields.io/badge/node-20%20LTS-brightgreen.svg)
+![Docker](https://img.shields.io/badge/docker-multi--stage-blue.svg)
 
-Микросервис для обработки платежей с базовыми настройками безопасности контейнеризации. Dockerfile написан с использованием Security Best Practices и принципа наименьших привилегий (PoLP), а также учитывает технические требования индустриальных стандартов (например, **PCI-DSS Requirement 2.2**). В репозитории показан пример минимизации поверхности атаки (Attack Surface).
+# Hardened Node.js Microservice Template & DevSecOps Pipeline
 
-## Архитектура контейнера
+Безопасный шаблон (boilerplate) для развертывания Node.js приложений в корпоративных средах (Enterprise environments). Репозиторий демонстрирует полноценный DevSecOps пайплайн и защищенную архитектуру контейнера, избавленную от типовых уязвимостей.
 
-В проекте реализован безопасный `Dockerfile.secure`, который решает ключевые проблемы безопасности стандартных образов:
+## Ключевые практики безопасности (AppSec & DevSecOps)
 
-1. **Multi-stage Build (Многоэтапная сборка)**
-   * **Проблема:** Наличие в production-образе инструментов сборки (компиляторов, Python, кэшей npm) позволяет злоумышленнику развить атаку (Post-Exploitation).
-   * **Решение:** Процесс разделен на `builder` (установка и сборка) и `production` (чистая среда выполнения). Финальный образ не содержит лишних утилит, что снижает размер образа на ~95%.
+### 1. Безопасность кода приложения (server.js)
+- **Helmet:** Автоматическая установка защитных HTTP-заголовков (HSTS, CSP, X-Frame-Options).
+- **Zod:** Строгая типизация и валидация входящих payload на эндпоинтах, исключающая NoSQL Injection и неконсистентные данные.
+- **Pino:** Структурированное JSON-логирование, устойчивое к инъекциям логов и оптимальное для сбора через ELK/Datadog.
+- **Без уязвимых зависимостей:** Убран `lodash` и векторы Prototype Pollution, присутствовавшие в legacy-коде.
 
-2. **Минималистичный базовый образ (Alpine)**
-   * **Проблема:** Тяжелые базовые образы (например, `node:14` или `node:20` на базе Debian) тянут сотни системных библиотек с известными CVE.
-   * **Решение:** Переход на `node:20-alpine` (размер ~50 МБ). Полное отсутствие неиспользуемых ОС-пакетов.
+### 2. Защищенная сборка Docker-образа
+- **Multi-stage Build:** Исключает попадание утилит сборки, кэшей npm и исходников в финальный образ.
+- **Rootless Контейнеры:** Использование директивы `USER node` предотвращает атаки типа Container Breakout в случае RCE.
+- **Безопасная установка зависимостей:** Использование `npm ci` вместо `npm install` гарантирует воспроизводимость (deterministic builds) по хэшам из `package-lock.json`.
 
-3. **Non-Root Execution (Принцип наименьших привилегий)**
-   * **Проблема:** По умолчанию Docker запускает процессы от имени суперпользователя `root`, что облегчает побег из контейнера (Container Breakout) при RCE.
-   * **Решение:** Директива `USER node` принудительно ограничивает права процесса.
+### 3. Интеграция корпоративного SSL (BuildKit Secrets)
+Использование антипаттерна `npm config set strict-ssl false` при работе через корпоративные DPI-прокси недопустимо, так как это открывает вектор атаки Man-in-the-Middle. В шаблоне реализован безопасный проброс корневого сертификата через Docker BuildKit:
+```dockerfile
+RUN --mount=type=secret,id=corp_ca.crt,dst=/tmp/corp_ca.crt \
+    if [ -s /tmp/corp_ca.crt ]; then cp /tmp/corp_ca.crt /usr/local/share/ca-certificates/ && update-ca-certificates; fi
+```
+Секрет остается в оперативной памяти этапа сборки, не кэшируется и не попадает в слои финального образа.
 
-4. **Graceful Shutdown**
-   * **Проблема:** Запуск через `npm start` блокирует передачу системных сигналов завершения.
-   * **Решение:** Прямой запуск через `CMD ["node", "server.js"]` для корректной работы с оркестраторами (Kubernetes/Docker Swarm).
+### 4. CI/CD DevSecOps Пайплайн (GitHub Actions)
+Настроенный пайплайн `.github/workflows/devsecops.yml` включает следующие автоматические проверки (Quality Gates):
+1. **Unit & Integration Tests:** Проверка корректности работы приложения через `vitest` и `supertest`.
+2. **SCA (Software Composition Analysis):** Поиск уязвимых зависимостей через `npm audit`.
+3. **Container Image Scan:** Сканирование готового Docker-образа с помощью **Trivy** с автоматической остановкой сборки при нахождении HIGH/CRITICAL уязвимостей ОС или библиотек.
+4. **Push to GHCR:** Автоматическая публикация проверенного образа в GitHub Container Registry.
 
-## Сравнение метрик и результатов (Было / Стало)
+## Сравнение с Legacy-архитектурой
 
-### 1. Изменение размера Docker-образа
-Использование Multi-stage сборки и базового образа `node:20-alpine` позволило уменьшить размер образа с **1.36 ГБ** до **202 МБ**:
+В папке `/legacy` сохранены исходные файлы первой версии приложения (которое использовало уязвимый `node:14`, `lodash` и запускалось от `root`). Сравнение метрик до и после применения DevSecOps-практик:
+
+### Оптимизация размера
+За счет перехода на Alpine и Multi-stage удалось снизить размер образа более чем в 6.5 раз:
 
 ![Сравнение размера образов](assets/image-size-comparison.png)
 
-### 2. Результаты сканирования Trivy (SCA)
+### Сокращение поверхности атаки (Attack Surface)
+Сравнение отчетов Trivy между `/legacy/Dockerfile.bad` и текущим Production-образом:
 
-* **Baseline (Уязвимое состояние — node:14 на Debian):**
-  * Обнаружены сотни уязвимостей разного уровня критичности.
-  * Размер файла отчета Trivy: `11.1 МБ`.
+* **Legacy (Сотни критических уязвимостей ОС и библиотек):**
 
-![Результаты сканирования уязвимого образа](assets/trivy-scan-bad.png)
+![Уязвимый образ](assets/trivy-scan-bad.png)
 
-* **Hardened (Текущее состояние — node:20-alpine, Multi-stage):**
-  * Критические уязвимости уровня ОС устранены (`0 Critical CVE`).
-  * Размер файла отчета Trivy: `640 КБ` (базовая метадата сканера).
-  * Снижение объема хранимых данных в реестрах (AWS ECR / GCP Artifact Registry).
+* **Hardened Boilerplate (Отсутствие уязвимостей):**
 
-![Результаты сканирования защищенного образа](assets/trivy-scan-secure.png)
-
-## Troubleshooting: Разработка в защищенном корпоративном контуре
-
-При локальной сборке образа в корпоративной сети с системами DPI (Deep Packet Inspection), перехватывающими SSL-трафик, может возникнуть ошибка `UNABLE_TO_VERIFY_LEAF_SIGNATURE`.
-
-**Архитектурное решение для CI/CD:**
-В целевом CI/CD контуре проблема решается инъекцией корпоративного Root CA сертификата на этапе сборки. Пример кода (закомментирован в `Dockerfile.secure`):
-```dockerfile
-COPY corporate-ca.crt /usr/local/share/ca-certificates/
-RUN update-ca-certificates
-```
-
-**Локальный Workaround:**
-Если у вас нет доступа к корпоративному сертификату для локальной сборки, допускается **временное** отключение проверки SSL только для этапа сборки зависимостей:
-```bash
-RUN npm config set strict-ssl false && npm install --omit=dev
-```
-*Примечание: Использование `strict-ssl false` в Production недопустимо, так как открывает вектор для MitM атак.*
+![Защищенный образ](assets/trivy-scan-secure.png)
