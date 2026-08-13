@@ -24,17 +24,25 @@ The project features a hardened `Dockerfile.secure` that resolves key security i
    * **Problem:** Launching via `npm start` blocks the propagation of system termination signals.
    * **Solution:** Direct execution via `CMD ["node", "server.js"]` ensures proper lifecycle management with orchestrators (Kubernetes/Docker Swarm).
 
-## Vulnerability Validation (SCA)
+## Metrics Comparison & Results (Before / After)
 
-Regular image scanning is performed using **Trivy**. During the Security Refactoring phase, the following metrics were captured (reports are saved in the directory):
+### 1. Docker Image Size Optimization
+Migrating to Multi-stage builds and `node:20-alpine` reduced the image size from **1.36 GB** down to **202 MB** (over 6.5x reduction):
 
-* **Baseline (Vulnerable state - node:14 on Debian):**
+![Image Size Comparison](assets/image-size-comparison.png)
+
+### 2. Trivy Scan Results (SCA)
+
+* **Baseline (Vulnerable state — node:14 on Debian):**
   * Hundreds of vulnerabilities of varying severity were detected.
-  * Trivy report size: `11.1 MB`
-* **Hardened (Current state - node:20-alpine, Multi-stage):**
-  * Critical OS-level vulnerabilities have been mitigated.
+  * Trivy report size: `11.1 MB`.
+  ![Vulnerable Image Scan Results](assets/trivy-scan-bad.png)
+
+* **Hardened (Current state — node:20-alpine, Multi-stage):**
+  * Critical OS-level vulnerabilities have been mitigated (`0 Critical CVE`).
   * Trivy report size: `640 KB` (basic scanner metadata).
   * Radical reduction in image storage costs (AWS ECR / GCP Artifact Registry) and faster deployment times.
+  ![Hardened Image Scan Results](assets/trivy-scan-secure.png)
 
 ## Troubleshooting: Development in a Secure Corporate Environment
 
