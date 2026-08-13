@@ -36,13 +36,15 @@ Migrating to Multi-stage builds and `node:20-alpine` reduced the image size from
 * **Baseline (Vulnerable state — node:14 on Debian):**
   * Hundreds of vulnerabilities of varying severity were detected.
   * Trivy report size: `11.1 MB`.
-  ![Vulnerable Image Scan Results](assets/trivy-scan-bad.png)
+
+![Vulnerable Image Scan Results](assets/trivy-scan-bad.png)
 
 * **Hardened (Current state — node:20-alpine, Multi-stage):**
   * Critical OS-level vulnerabilities have been mitigated (`0 Critical CVE`).
   * Trivy report size: `640 KB` (basic scanner metadata).
   * Radical reduction in image storage costs (AWS ECR / GCP Artifact Registry) and faster deployment times.
-  ![Hardened Image Scan Results](assets/trivy-scan-secure.png)
+
+![Hardened Image Scan Results](assets/trivy-scan-secure.png)
 
 ## Troubleshooting: Development in a Secure Corporate Environment
 
