@@ -1,11 +1,12 @@
 const request = require('supertest');
-const { describe, it, expect } = require('vitest');
+const { test, describe } = require('node:test');
+const assert = require('node:assert');
 const app = require('../server.js');
 
 describe('Health Endpoint', () => {
-    it('should return 200 UP status', async () => {
+    test('should return 200 UP status', async () => {
         const response = await request(app).get('/health');
-        expect(response.status).toBe(200);
-        expect(response.body).toEqual({ status: 'UP' });
+        assert.strictEqual(response.status, 200);
+        assert.deepStrictEqual(response.body, { status: 'UP' });
     });
 });
